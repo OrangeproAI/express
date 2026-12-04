@@ -1,4 +1,4 @@
-# Managed by OrangePro; sha256 of the rest: 2f78e17431b9427a25fc8cbdaf992a20ff98f6c2151a70a6e15d12fd282445b8
+# Managed by OrangePro; sha256 of the rest: e96671436acaeaeaddbc282bc9c6d423bab3d143f7ff3f060a12d663019407f6
 name: OrangePro proof after merge
 on:
   push:
@@ -41,7 +41,7 @@ jobs:
         with:
           node-version: "22.23.4"
       - name: Install OrangePro
-        run: 'npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/opro" "@orangepro/orangepro-mcp@0.2.61"'
+        run: 'npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/opro" "@orangepro/orangepro-mcp@0.2.63"'
       - name: Prove
         run: '"$RUNNER_TEMP/opro/node_modules/.bin/opro" actions-run --event-name "$GITHUB_EVENT_NAME" --event "$GITHUB_EVENT_PATH" --profile orangepro-config/.orangepro/actions/profile.json --repo repo --out "$RUNNER_TEMP/orangepro-out" --summary "$GITHUB_STEP_SUMMARY"'
       - name: Upload the proof artifacts
@@ -64,7 +64,7 @@ jobs:
         with:
           node-version: "22.23.4"
       - name: Install OrangePro
-        run: 'npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/opro" "@orangepro/orangepro-mcp@0.2.61"'
+        run: 'npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/opro" "@orangepro/orangepro-mcp@0.2.63"'
       - name: Download the proof artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:

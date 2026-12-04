@@ -22,7 +22,7 @@
   },
   "base_branch": "master",
   "orangepro": {
-    "version": "0.2.61",
-    "build_sha256": "9dafa37a9757014f08463f8305bc866a23f957ac138df8bf9b9baa6d549d05aa"
+    "version": "0.2.63",
+    "build_sha256": "126d8da37e9d176fee3d9ae96a682da885c39de6167a15855074bb449f8d6954"
   }
 }
