@@ -331,6 +331,57 @@ describe('app', function(){
       })
     })
 
+    describe('_locals in options', function(){
+      it('should expose _locals', function(done){
+        var app = createApp();
+
+        app.set('views', path.join(__dirname, 'fixtures'))
+
+        app.render('user.tmpl', { _locals: { user: { name: 'tobi' } } }, function (err, str) {
+          if (err) return done(err);
+          assert.strictEqual(str, '<p>tobi</p>')
+          done();
+        })
+      })
+
+      it('should give precedence to _locals over app.locals', function(done){
+        var app = createApp();
+
+        app.set('views', path.join(__dirname, 'fixtures'))
+        app.locals.user = { name: 'tobi' };
+
+        app.render('user.tmpl', { _locals: { user: { name: 'jane' } } }, function (err, str) {
+          if (err) return done(err);
+          assert.strictEqual(str, '<p>jane</p>')
+          done();
+        })
+      })
+
+      it('should give precedence to render options over _locals', function(done){
+        var app = createApp();
+
+        app.set('views', path.join(__dirname, 'fixtures'))
+
+        app.render('user.tmpl', { _locals: { user: { name: 'tobi' } }, user: { name: 'jane' } }, function (err, str) {
+          if (err) return done(err);
+          assert.strictEqual(str, '<p>jane</p>')
+          done();
+        })
+      })
+
+      it('should not throw when _locals is undefined', function(done){
+        var app = createApp();
+
+        app.set('views', path.join(__dirname, 'fixtures'))
+
+        app.render('user.tmpl', { _locals: undefined, user: { name: 'tobi' } }, function (err, str) {
+          if (err) return done(err);
+          assert.strictEqual(str, '<p>tobi</p>')
+          done();
+        })
+      })
+    })
+
     describe('caching', function(){
       it('should cache with cache option', function(done){
         var app = express();

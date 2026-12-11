@@ -141,6 +141,23 @@ describe('res', function(){
         .expect(200, optionsCopy, done)
       })
 
+      it('should not copy inherited properties from options', function(done){
+        var app = express();
+
+        var base = { maxAge: 1000 };
+        var options = Object.create(base);
+
+        app.use(function(req, res){
+          res.cookie('name', 'tobi', options)
+          res.end()
+        });
+
+        request(app)
+        .get('/')
+        .expect('Set-Cookie', 'name=tobi; Path=/')
+        .expect(200, done)
+      })
+
       it('should not throw on null', function (done) {
         var app = express()
 
