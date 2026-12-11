@@ -331,6 +331,60 @@ describe('app', function(){
       })
     })
 
+    it('should combine locals from all three sources in order', function(done){
+      var app = express();
+      app.set('views', path.join(__dirname, 'fixtures'));
+      app.engine('.tmpl', function (file, options, callback) {
+        callback(null, options);
+      });
+
+      app.locals.appOnly = 'application';
+      app.locals.requestWins = 'application';
+      app.locals.optionWins = 'application';
+      var locals = Object.freeze({
+        requestWins: 'request',
+        optionWins: 'request'
+      });
+      var options = Object.freeze({
+        _locals: locals,
+        optionWins: false
+      });
+
+      app.render('user.tmpl', options, function (err, rendered) {
+        if (err) return done(err);
+        assert.strictEqual(rendered.appOnly, 'application');
+        assert.strictEqual(rendered.requestWins, 'request');
+        assert.strictEqual(rendered.optionWins, false);
+        assert.strictEqual(app.locals.requestWins, 'application');
+        assert.strictEqual(app.locals.optionWins, 'application');
+        done();
+      });
+    })
+
+    it('should pass only own enumerable locals to the view engine', function(done){
+      var app = express();
+      app.set('views', path.join(__dirname, 'fixtures'));
+      app.engine('.tmpl', function (file, options, callback) {
+        callback(null, options);
+      });
+
+      var key = Symbol('view local');
+      var locals = Object.create({ inheritedLocal: 'request' });
+      var options = Object.create({ inheritedOption: 'render' });
+      Object.defineProperty(app.locals, 'hiddenLocal', { value: 'application' });
+      options._locals = locals;
+      options[key] = 'render';
+
+      app.render('user.tmpl', options, function (err, rendered) {
+        if (err) return done(err);
+        assert.strictEqual(rendered[key], 'render');
+        assert.strictEqual(rendered.hiddenLocal, undefined);
+        assert.strictEqual(rendered.inheritedLocal, undefined);
+        assert.strictEqual(rendered.inheritedOption, undefined);
+        done();
+      });
+    })
+
     describe('caching', function(){
       it('should cache with cache option', function(done){
         var app = express();

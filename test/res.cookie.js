@@ -1,5 +1,6 @@
 'use strict'
 
+var assert = require('assert');
 var express = require('../')
   , request = require('supertest')
   , cookieParser = require('cookie-parser')
@@ -66,6 +67,36 @@ describe('res', function(){
       .expect(200, done)
     })
 
+    it('should ignore inherited and non-enumerable cookie options', function(){
+      var options = Object.create({ signed: true, path: '/inherited' });
+      Object.defineProperty(options, 'secure', { value: true });
+      options.httpOnly = true;
+      var header;
+      var res = {
+        req: {},
+        append: function (field, value) {
+          header = [field, value];
+        }
+      };
+
+      express.response.cookie.call(res, 'name', 'tobi', options);
+
+      assert.deepStrictEqual(header, ['Set-Cookie', 'name=tobi; Path=/; HttpOnly']);
+    })
+
+    it('should use default attributes when options is null', function(done){
+      var app = express();
+
+      app.use(function(req, res){
+        res.cookie('name', 'tobi', null).end();
+      });
+
+      request(app)
+      .get('/')
+      .expect('Set-Cookie', 'name=tobi; Path=/')
+      .expect(200, done)
+    })
+
     describe('expires', function () {
       it('should throw on invalid date', function (done) {
         var app = express()
@@ -128,8 +159,7 @@ describe('res', function(){
       it('should not mutate the options object', function(done){
         var app = express();
 
-        var options = { maxAge: 1000 };
-        var optionsCopy = { ...options };
+        var options = Object.freeze({ maxAge: 1000 });
 
         app.use(function(req, res){
           res.cookie('name', 'tobi', options)
@@ -138,7 +168,7 @@ describe('res', function(){
 
         request(app)
         .get('/')
-        .expect(200, optionsCopy, done)
+        .expect(200, { maxAge: 1000 }, done)
       })
 
       it('should not throw on null', function (done) {
