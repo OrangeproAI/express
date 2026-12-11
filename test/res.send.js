@@ -612,7 +612,8 @@ describe('res', function(){
         request(app)
           .get('/')
           .expect(utils.shouldNotHaveHeader('Content-Length'))
-          .expect(utils.shouldHaveHeader('Transfer-Encoding'))
+          .expect('Transfer-Encoding', encoding)
+          .expect('ETag', 'W/"0-2jmj7l5rSw0yVb/vlWAYkK/YBwk"')
           .expect(200, '', done);
       })
     });
@@ -630,6 +631,86 @@ describe('res', function(){
         .expect(utils.shouldHaveHeader('Transfer-Encoding'))
         .expect('ETag', 'W/"5-qvTGHdzF6KLavt4PO0gs2a6pQ00"')
         .expect(200, 'hello', done);
+    })
+
+    it('should generate an ETag for a Buffer without changing its bytes', function(done){
+      var app = express();
+      var body = Buffer.from([0x00, 0x80, 0xff]);
+
+      app.use(function(_, res){
+        res.set('Transfer-Encoding', 'chunked').send(body);
+      });
+
+      request(app)
+        .get('/')
+        .expect(utils.shouldNotHaveHeader('Content-Length'))
+        .expect('Transfer-Encoding', 'chunked')
+        .expect('ETag', 'W/"3-+INoaSH2rnuUxjk3cVJWQ43BXRY"')
+        .expect(utils.shouldHaveBody(body))
+        .expect(200, done);
+    })
+
+    it('should not generate an ETag when no body is provided', function(done){
+      var app = express();
+
+      app.use(function(_, res){
+        res.set('Transfer-Encoding', 'chunked').send();
+      });
+
+      request(app)
+        .get('/')
+        .expect(utils.shouldNotHaveHeader('Content-Length'))
+        .expect('Transfer-Encoding', 'chunked')
+        .expect(utils.shouldNotHaveHeader('ETag'))
+        .expect(200, '', done);
+    })
+
+    it('should not generate an ETag when disabled', function(done){
+      var app = express();
+
+      app.disable('etag');
+      app.use(function(_, res){
+        res.set('Transfer-Encoding', 'chunked').send('héllo');
+      });
+
+      request(app)
+        .get('/')
+        .expect(utils.shouldNotHaveHeader('Content-Length'))
+        .expect('Transfer-Encoding', 'chunked')
+        .expect(utils.shouldNotHaveHeader('ETag'))
+        .expect(200, 'héllo', done);
+    })
+
+    it('should preserve an explicitly set ETag', function(done){
+      var app = express();
+
+      app.use(function(_, res){
+        res.set('Transfer-Encoding', 'chunked').set('ETag', '"custom"').send('hello');
+      });
+
+      request(app)
+        .get('/')
+        .expect(utils.shouldNotHaveHeader('Content-Length'))
+        .expect('Transfer-Encoding', 'chunked')
+        .expect('ETag', '"custom"')
+        .expect(200, 'hello', done);
+    })
+
+    it('should respond with 304 when the generated ETag matches If-None-Match', function(done){
+      var app = express();
+      var etag = 'W/"6-NbXqRcXkH3i0apN8x01B3+qSCJA"';
+
+      app.use(function(_, res){
+        res.set('Transfer-Encoding', 'chunked').send('héllo');
+      });
+
+      request(app)
+        .get('/')
+        .set('If-None-Match', etag)
+        .expect('ETag', etag)
+        .expect(utils.shouldNotHaveHeader('Transfer-Encoding'))
+        .expect(utils.shouldNotHaveHeader('Content-Length'))
+        .expect(304, '', done);
     })
   })
 })
