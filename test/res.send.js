@@ -631,5 +631,85 @@ describe('res', function(){
         .expect('ETag', 'W/"5-qvTGHdzF6KLavt4PO0gs2a6pQ00"')
         .expect(200, 'hello', done);
     })
+
+    it('should still generate an ETag for a Buffer body', function(done){
+      var app = express();
+
+      app.use(function(_, res){
+        res.set('Transfer-Encoding', 'chunked').send(Buffer.from('hello'));
+      });
+
+      request(app)
+        .get('/')
+        .expect(utils.shouldNotHaveHeader('Content-Length'))
+        .expect(utils.shouldHaveHeader('Transfer-Encoding'))
+        .expect('ETag', 'W/"5-qvTGHdzF6KLavt4PO0gs2a6pQ00"')
+        .expect(200)
+        .expect(utils.shouldHaveBody(Buffer.from('hello')))
+        .end(done);
+    })
+
+    transferEncodings.forEach(function(encoding){
+      it('should still generate an ETag when Transfer-Encoding is ' + encoding, function(done){
+        var app = express();
+
+        app.use(function(_, res){
+          res.set('Transfer-Encoding', encoding).send('hello');
+        });
+
+        request(app)
+          .get('/')
+          .expect(utils.shouldNotHaveHeader('Content-Length'))
+          .expect('ETag', 'W/"5-qvTGHdzF6KLavt4PO0gs2a6pQ00"')
+          .expect(200, 'hello', done);
+      })
+    });
+
+    it('should support ETag-based 304 Not Modified when Transfer-Encoding is set', function(done){
+      var app = express();
+
+      app.use(function(_, res){
+        res.set('Transfer-Encoding', 'chunked').send('hello');
+      });
+
+      request(app)
+        .get('/')
+        .set('If-None-Match', 'W/"5-qvTGHdzF6KLavt4PO0gs2a6pQ00"')
+        .expect(304, done);
+    })
+
+    it('should use a custom ETag function when Transfer-Encoding is set', function(done){
+      var app = express();
+
+      app.set('etag', function(body, encoding){
+        return '"custom-etag"';
+      });
+
+      app.use(function(_, res){
+        res.set('Transfer-Encoding', 'chunked').send('hello');
+      });
+
+      request(app)
+        .get('/')
+        .expect(utils.shouldNotHaveHeader('Content-Length'))
+        .expect('ETag', '"custom-etag"')
+        .expect(200, 'hello', done);
+    })
+
+    it('should not generate ETag when etag setting is disabled and Transfer-Encoding is set', function(done){
+      var app = express();
+
+      app.disable('etag');
+
+      app.use(function(_, res){
+        res.set('Transfer-Encoding', 'chunked').send('hello');
+      });
+
+      request(app)
+        .get('/')
+        .expect(utils.shouldNotHaveHeader('Content-Length'))
+        .expect(utils.shouldNotHaveHeader('ETag'))
+        .expect(200, 'hello', done);
+    })
   })
 })
